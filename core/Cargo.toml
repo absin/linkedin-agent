@@ -1,0 +1,59 @@
+[package]
+name = "linkedin-agent-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "linkedin-agent"
+path = "src/main.rs"
+
+[lib]
+name = "linkedin_agent_core"
+path = "src/lib.rs"
+
+[dependencies]
+# async runtime
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "net", "process", "sync", "signal", "time", "io-util"] }
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-native-roots"] }
+futures = "0.3"
+
+# http server
+axum = { version = "0.7", features = ["ws", "macros"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace", "cors"] }
+
+# http client (for CDP /json/version)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# database
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
+
+# serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# error handling
+thiserror = "2"
+anyhow = "1"
+
+# auth + hashing
+argon2 = "0.5"
+jsonwebtoken = "9"
+
+# ids and time
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# config
+clap = { version = "4", features = ["derive"] }
+dotenvy = "0.15"
+
+# misc
+base64 = "0.22"
+rand = "0.8"

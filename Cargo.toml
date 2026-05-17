@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["core"]
+
+[workspace.package]
+edition = "2021"
+license = "Proprietary"
+publish = false
+
+[workspace.lints.clippy]
+needless_return = "allow"
+module_inception = "allow"

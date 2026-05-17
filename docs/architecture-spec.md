@@ -233,15 +233,20 @@ The agentic loop:
 
 ### 7.2 Browser preview (login / review flow)
 
-During login and `NeedsReview` states, the Rust core captures Chromium screenshots via CDP at ~600ms intervals and sends them as `Screenshot` WebSocket messages. The client renders these as images and translates user interactions (click, type, scroll) back to CDP commands.
+The user must occasionally intervene in the browser session — to complete a login challenge (MFA, CAPTCHA, unusual-login prompt), or to resolve a `NeedsReview` state mid-automation. The mechanism for this intervention is an **open question** (see §13: *Login intervention UX*). The candidate approaches:
 
-Screenshot streaming is only active when:
-- A WebSocket client is connected (`receiver_count() > 0`)
-- The session is in `LoginPending` or `NeedsReview` state
+**(a) Screenshot streaming with CDP replay** — Rust core captures Chromium screenshots at ~600ms intervals and pushes them as `Screenshot` WebSocket messages. The client renders these as images and translates user interactions (click, type, scroll) back to CDP commands. Originally the assumed design, but interaction fidelity is unproven — CAPTCHA solvers, complex MFA UIs, and password managers may not work through coordinate replay.
 
-Once the session transitions to `Active`, streaming stops. This is a one-time event per account — the Chromium `user-data-dir` persists the authenticated session across restarts.
+**(b) Remote desktop (VNC / RDP)** — Server runs Chromium against a virtual display (Xvfb), exposes the display via VNC or noVNC, and embeds the VNC viewer in the web client during login. User gets a real interactive browser. Higher infrastructure cost (VNC server per session), but solves the interactivity problem.
 
-On desktop (Swift / WinUI), the same events flow over the FFI bridge as equivalent local channel messages — identical semantics, different transport.
+**(c) Native-window passthrough (desktop mode only)** — On desktop, just show the headed Chromium window directly. Trivial; doesn't help server mode.
+
+**(d) Single-machine dev fallback** — During local development, server and user are the same machine. Show headed Chromium directly even in server mode. Used for the MVP demo; not a production answer.
+
+Common across all approaches:
+- Intervention is one-time per account — the Chromium `user-data-dir` persists the authenticated session across restarts.
+- The session state machine (`LoginPending` → `Active`, `Active` → `NeedsReview` → `Active`) is identical regardless of intervention mechanism.
+- On desktop (Swift / WinUI), the same events flow over the FFI bridge as equivalent local channel messages.
 
 ---
 
@@ -416,6 +421,7 @@ These are unresolved as of this document and will require decisions before imple
 | Desktop auto-update UX | Silent background vs user-prompted | Platform conventions differ (Mac vs Windows) |
 | Server infrastructure | Self-hosted (Hetzner) vs AWS/GCP | Cost vs control tradeoff |
 | Mac App Store distribution | Yes (sandboxing constraints) vs direct | Sandboxing may conflict with Chromium subprocess spawning |
+| Login intervention UX | Screenshot streaming vs VNC/RDP vs native window vs single-machine dev fallback | §7.2 — screenshot-streaming interactivity unproven for CAPTCHA/MFA. MVP uses single-machine fallback; production answer is undecided. |
 
 ---
 
